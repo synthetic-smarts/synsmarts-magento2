@@ -31,6 +31,9 @@ final class PodLocalCredentials
 {
     private const STS_CONNECT_TIMEOUT_SECONDS = 1;
     private const STS_REQUEST_TIMEOUT_SECONDS = 2;
+    // The SDK's CredentialProvider::FALLBACK_REGION, which aws-sdk-php 3.273
+    // (the Magento 2.4.6 lock) does not define.
+    private const FALLBACK_REGION = 'us-east-1';
 
     /**
      * Process-scoped memoization, so a process builds the SDK chain once.
@@ -69,7 +72,7 @@ final class PodLocalCredentials
     {
         return [
             'credentials' => false,
-            'region' => getenv('AWS_REGION') ?: CredentialProvider::FALLBACK_REGION,
+            'region' => getenv('AWS_REGION') ?: self::FALLBACK_REGION,
             'version' => 'latest',
             'http' => [
                 'connect_timeout' => self::STS_CONNECT_TIMEOUT_SECONDS,
