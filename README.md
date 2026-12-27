@@ -22,29 +22,32 @@ the preference is compiled. A store without `magento/module-aws-s3` has no S3
 remote storage; its build removes the tree and prints
 `AWS_CREDENTIALS_ISOLATION_SKIPPED_NO_AWS_S3`.
 
-## Verify the published bytes
+## Check the image your store runs
 
-The `app/code/Synsmarts/AwsCredentialsIsolation/` tree in any tag of this
-repository is byte-identical to the directory the platform injects into your
-store's runtime image at build time. From your synsmarts shell:
+The platform's image build writes the file `.synsmarts/shims/synsmarts-magento2`
+into your store image. It names the tag of this repository that holds the module
+bytes the build injected, for example `shim-0123456789abcdef`. The name is a
+digest of those bytes, so two images with the same module name the same tag. A
+store without `magento/module-aws-s3` carries neither the module nor the file.
+
+Your store's scheduled jobs run on the image your store serves. Add this command
+as a scheduled job, save it, and choose **Run now**; the job's output is the
+result. Then delete the job, because its schedule would run it again.
 
 ```sh
-d=$(mktemp -d) && git clone --quiet --depth 1 --branch <tag> \
-  https://github.com/synthetic-smarts/synsmarts-magento2 "$d" \
-  && diff -r "$d/app/code/Synsmarts/AwsCredentialsIsolation" \
-      app/code/Synsmarts/AwsCredentialsIsolation \
-  && echo "verified: identical"
+cd /var/www/html && t=$(cat .synsmarts/shims/synsmarts-magento2) && d=$(mktemp -d) && trap 'rm -rf "$d"' EXIT && git clone --quiet --depth 1 --branch "$t" https://github.com/synthetic-smarts/synsmarts-magento2 "$d" && m=app/code/Synsmarts/AwsCredentialsIsolation && if [ -f vendor/magento/module-aws-s3/Driver/CachedCredentialsProvider.php ]; then [ -f $m/Driver/PodLocalAwsS3Factory.php ] || rm -f "$d/$m/Driver/PodLocalAwsS3Factory.php"; else mv "$d/$m/before-2.4.7/di.xml" "$d/$m/etc/di.xml" && rm -rf "$d/$m/before-2.4.7" "$d/$m/Driver/PodLocalCredentialsProvider.php"; fi && diff -r "$d/$m" $m && echo "verified: $t"
 ```
 
-Run it from your store root on a store at Magento 2.4.7 or later. On an
-older release the built image carries the tree with the two changes above, so
-`diff` reports exactly `etc/di.xml`, `before-2.4.7` and
-`Driver/PodLocalCredentialsProvider.php`; compare `etc/di.xml` with the
-mirror's `before-2.4.7/di.xml`. Your workspace carries the copy it was
-seeded with at provisioning, so after a shim update it can lag the image
-your production pods run — a workspace mismatch means your workspace copy
-is older or locally modified, never that production drifted. Tags are
-re-pointed if a mirror is ever reconverged after tampering.
+The command first makes the change to the published copy that the build made to
+yours. On Magento 2.4.7 and later the build removes
+`Driver/PodLocalAwsS3Factory.php`, which only older releases use. On an older
+release it makes the two changes described above. Every other file, and on an
+older release the factory your store runs, has to match the tag for the command
+to print `verified`.
+
+An image built before the platform added the file has none, and your next deploy
+adds it. Run the command as a scheduled job only: your managed shell works on
+your workspace, whose copies can be older than the image your store serves.
 
 ## Read-only mirror
 
