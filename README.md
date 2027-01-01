@@ -35,7 +35,7 @@ as a scheduled job, save it, and choose **Run now**; the job's output is the
 result. Then delete the job, because its schedule would run it again.
 
 ```sh
-cd /var/www/html && t=$(cat .synsmarts/shims/synsmarts-magento2) && d=$(mktemp -d) && trap 'rm -rf "$d"' EXIT && git clone --quiet --depth 1 --branch "$t" https://github.com/synthetic-smarts/synsmarts-magento2 "$d" && m=app/code/Synsmarts/AwsCredentialsIsolation && if [ -f vendor/magento/module-aws-s3/Driver/CachedCredentialsProvider.php ]; then [ -f $m/Driver/PodLocalAwsS3Factory.php ] || rm -f "$d/$m/Driver/PodLocalAwsS3Factory.php"; else mv "$d/$m/before-2.4.7/di.xml" "$d/$m/etc/di.xml" && rm -rf "$d/$m/before-2.4.7" "$d/$m/Driver/PodLocalCredentialsProvider.php"; fi && diff -r "$d/$m" $m && echo "verified: $t"
+cd /var/www/html && t=$(cat .synsmarts/shims/synsmarts-magento2) && d=$(mktemp -d) && trap 'rm -rf "$d"' EXIT && git clone --quiet --depth 1 --branch "$t" https://github.com/synthetic-smarts/synsmarts-magento2 "$d" && m=app/code/Synsmarts/AwsCredentialsIsolation && if [ -f vendor/magento/module-aws-s3/Driver/CachedCredentialsProvider.php ] || [ -f vendor/mage-os/module-aws-s3/Driver/CachedCredentialsProvider.php ]; then [ -f $m/Driver/PodLocalAwsS3Factory.php ] || rm -f "$d/$m/Driver/PodLocalAwsS3Factory.php"; else mv "$d/$m/before-2.4.7/di.xml" "$d/$m/etc/di.xml" && rm -rf "$d/$m/before-2.4.7" "$d/$m/Driver/PodLocalCredentialsProvider.php"; fi && diff -r "$d/$m" $m && echo "verified: $t"
 ```
 
 The command first makes the change to the published copy that the build made to
